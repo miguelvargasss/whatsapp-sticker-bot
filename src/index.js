@@ -7,7 +7,7 @@ import { readFile } from 'node:fs/promises';
 import { processVideoToStickerAndAudio, verifyFFmpeg } from './mediaProcessor.js';
 import { createUsageLimiter } from './usageLimiter.js';
 import { createMessageHandler } from './messageHandler.js';
-import { createPairingManager, parsePairingPhone } from './pairing.js';
+import { createPairingManager, hasIncompletePairing, parsePairingPhone, resetIncompletePairing } from './pairing.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const logger = pino({ level: 'silent' });
@@ -61,6 +61,9 @@ async function main() {
   const jobs = { active: 0 };
 
   async function connect() {
+    if (await resetIncompletePairing(state.creds, saveCreds)) {
+      console.log('El intento de vinculación anterior no terminó. Solicitaremos un código nuevo.');
+    }
     const sock = makeWASocket({ auth: state, logger, browser: Browsers.macOS('Desktop'), syncFullHistory: false });
     sock.ev.on('creds.update', () => {
       saveCreds().catch((error) => console.error('No se pudo guardar la sesión:', error.message));
@@ -74,7 +77,7 @@ async function main() {
       } else if (connection === 'close') {
         pairing.close(sock);
         const status = lastDisconnect?.error?.output?.statusCode;
-        if (status === DisconnectReason.loggedOut) {
+        if (status === DisconnectReason.loggedOut && !hasIncompletePairing(state.creds)) {
           console.error('Sesión cerrada. Borra auth_info y vuelve a ejecutar para vincular la cuenta.');
           process.exitCode = 1;
           return;

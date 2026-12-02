@@ -7,6 +7,20 @@ export function parsePairingPhone(value) {
   return value;
 }
 
+/** Detecta la credencial provisional que Baileys guarda al solicitar un código. */
+export function hasIncompletePairing(creds) {
+  return Boolean(creds?.pairingCode && creds?.me && creds.registered === false && !creds.account);
+}
+
+/** Restablece solo el intento incompleto antes de abrir una nueva conexión. */
+export async function resetIncompletePairing(creds, saveCreds) {
+  if (!hasIncompletePairing(creds)) return false;
+  delete creds.me;
+  delete creds.pairingCode;
+  await saveCreds();
+  return true;
+}
+
 /**
  * Solicita como máximo un código por conexión y limita los intentos tras
  * reconexiones. Los eventos QR pueden repetirse antes de que termine la solicitud.

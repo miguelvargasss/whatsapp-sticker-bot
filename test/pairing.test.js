@@ -1,6 +1,41 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPairingManager, parsePairingPhone } from '../src/pairing.js';
+import { createPairingManager, hasIncompletePairing, parsePairingPhone, resetIncompletePairing } from '../src/pairing.js';
+
+test('restablece y guarda una vinculación incompleta antes de reconectar', async () => {
+  const creds = { pairingCode: 'TEMP1234', me: { id: '123@s.whatsapp.net' }, registered: false, noiseKey: { private: 'keep' } };
+  let release;
+  let saved = false;
+  const pending = resetIncompletePairing(creds, () => new Promise((resolve) => { release = () => { saved = true; resolve(); }; }));
+  assert.equal(hasIncompletePairing(creds), false);
+  assert.equal(creds.me, undefined);
+  assert.equal(creds.pairingCode, undefined);
+  assert.deepEqual(creds.noiseKey, { private: 'keep' });
+  assert.equal(saved, false);
+  release();
+  assert.equal(await pending, true);
+  assert.equal(saved, true);
+});
+
+test('nunca borra credenciales de una sesión registrada o con cuenta vinculada', async () => {
+  for (const creds of [
+    { pairingCode: 'OLD', me: { id: '123@s.whatsapp.net' }, registered: true },
+    { pairingCode: 'OLD', me: { id: '123@s.whatsapp.net' }, registered: false, account: { id: 'linked' } },
+    { me: { id: '123@s.whatsapp.net' }, registered: false },
+    { pairingCode: 'OLD', registered: false },
+    { pairingCode: 'OLD', me: { id: '123@s.whatsapp.net' } }
+  ]) {
+    const before = structuredClone(creds);
+    assert.equal(hasIncompletePairing(creds), false);
+    assert.equal(await resetIncompletePairing(creds, () => assert.fail('No debe guardar')), false);
+    assert.deepEqual(creds, before);
+  }
+});
+
+test('no continúa la recuperación si no se pueden guardar las credenciales', async () => {
+  const creds = { pairingCode: 'TEMP', me: { id: '123@s.whatsapp.net' }, registered: false };
+  await assert.rejects(resetIncompletePairing(creds, async () => { throw new Error('disco no disponible'); }), /disco no disponible/);
+});
 
 test('valida el número internacional sin símbolos', () => {
   assert.equal(parsePairingPhone(undefined), null);
