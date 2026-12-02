@@ -35,6 +35,10 @@ npm start
 
 Cuando aparezca el QR en la terminal, abre WhatsApp en el teléfono de la cuenta del bot, entra en **Ajustes → Dispositivos vinculados → Vincular un dispositivo** y escanea el código. Después añade la cuenta del bot al grupo en el que quieres usarlo. Los demás participantes no necesitan escanearlo.
 
+Si el QR se muestra dividido en los registros de Railway, puedes usar vinculación con código. En las variables del servicio configura `PAIRING_PHONE` con el número de la cuenta del bot en formato internacional, solo dígitos (por ejemplo, `51912345678`), y despliega de nuevo. En **Deploy Logs** aparecerá un código de vinculación; introdúcelo en WhatsApp desde **Dispositivos vinculados → Vincular un dispositivo → Vincular con número de teléfono**. Usa el código vigente y mantenlo privado, igual que el QR. El bot solicita el código solo cuando necesita vincular una sesión nueva; sin `PAIRING_PHONE` mantiene el método QR.
+
+En Railway, una sesión guardada solo sobrevive a nuevos despliegues si está en un volumen persistente configurado para la ruta que usa el bot. La configuración de volúmenes de `compose.yaml` es para Docker Compose y no se aplica automáticamente en Railway.
+
 El proceso debe permanecer activo para que el bot responda. Deténlo con `Ctrl+C` y vuelve a iniciarlo con `npm start`. La carpeta `auth_info` contiene la sesión: guárdala de forma privada y no la compartas ni la subas a un repositorio. Si se elimina o la sesión se cierra, tendrás que vincularla de nuevo.
 
 ## Uso en el grupo
@@ -66,6 +70,7 @@ Los valores predeterminados son deliberadamente conservadores. Los límites se a
 | `MAX_CONCURRENT_JOBS` | `1` | Máximo de conversiones simultáneas. |
 | `FFMPEG_TIMEOUT_SECONDS` | `60` | Tiempo máximo de ejecución de cada proceso FFmpeg, en segundos. |
 | `BOT_GROUP_ID` | Sin valor | Si se establece, restringe el bot a ese identificador de grupo. |
+| `PAIRING_PHONE` | Sin valor | Activa la vinculación por código para el número indicado en formato internacional, solo dígitos. |
 | `FFMPEG_PATH` | `ffmpeg` | Ruta al ejecutable FFmpeg, si no quieres usar el del `PATH`. |
 | `FFPROBE_PATH` | `ffprobe` | Ruta al ejecutable FFprobe, si no quieres usar el del `PATH`. |
 

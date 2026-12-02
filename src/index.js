@@ -7,6 +7,7 @@ import { readFile } from 'node:fs/promises';
 import { processVideoToStickerAndAudio, verifyFFmpeg } from './mediaProcessor.js';
 import { createUsageLimiter } from './usageLimiter.js';
 import { createMessageHandler } from './messageHandler.js';
+import { createPairingManager, parsePairingPhone } from './pairing.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const logger = pino({ level: 'silent' });
@@ -34,6 +35,7 @@ async function main() {
   } catch (error) {
     if (error.code !== 'ENOENT') throw new Error(`Configuración local inválida: ${error.message}`, { cause: error });
   }
+  const pairingPhone = parsePairingPhone(process.env.PAIRING_PHONE);
   const groupId = process.env.BOT_GROUP_ID || undefined;
   if (groupId && !/^\d+(?:-\d+)?@g\.us$/.test(groupId)) throw new Error('BOT_GROUP_ID debe ser un ID de grupo terminado en @g.us');
   if (process.env.MAX_GROUP_DAILY !== undefined) throw new Error('MAX_GROUP_DAILY fue reemplazada por MAX_GROUP_REQUESTS, que se aplica cada 6 horas');
@@ -47,6 +49,14 @@ async function main() {
     filePath: join(root, 'data', 'usage.json'), userDailyLimit, groupLimit, cooldownMs
   });
   const { state, saveCreds } = await useMultiFileAuthState(join(root, 'auth_info'));
+  const pairing = createPairingManager({
+    phone: pairingPhone,
+    isRegistered: () => Boolean(state.creds.registered),
+    renderQr: (qr) => {
+      console.log('\nEscanea este QR en WhatsApp > Dispositivos vinculados:\n');
+      qrcode.generate(qr, { small: true });
+    }
+  });
   let retries = 0;
   const jobs = { active: 0 };
 
@@ -56,15 +66,13 @@ async function main() {
       saveCreds().catch((error) => console.error('No se pudo guardar la sesión:', error.message));
     });
     sock.ev.on('connection.update', ({ connection, lastDisconnect, qr }) => {
-      if (qr) {
-        console.log('\nEscanea este QR en WhatsApp > Dispositivos vinculados:\n');
-        qrcode.generate(qr, { small: true });
-      }
+      if (qr) void pairing.handleQr(sock, qr);
       if (connection === 'open') {
         retries = 0;
         console.log('Bot conectado correctamente a WhatsApp.');
         console.log('En un grupo, envía un video con !sticker o /sticker, o responde a un video con el comando.');
       } else if (connection === 'close') {
+        pairing.close(sock);
         const status = lastDisconnect?.error?.output?.statusCode;
         if (status === DisconnectReason.loggedOut) {
           console.error('Sesión cerrada. Borra auth_info y vuelve a ejecutar para vincular la cuenta.');
