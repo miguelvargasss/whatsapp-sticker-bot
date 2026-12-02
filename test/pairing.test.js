@@ -55,6 +55,15 @@ test('sin número conserva el QR local y no solicita un código', async () => {
   assert.deepEqual(rendered, ['qr1', 'qr2']);
 });
 
+test('el modo QR de Railway tiene prioridad sobre el número configurado', async () => {
+  const rendered = [];
+  const sock = { requestPairingCode: () => assert.fail('No debe solicitar código') };
+  const manager = createPairingManager({ phone: '51987654321', qrAsText: true, isRegistered: () => false, renderQr: (qr) => rendered.push(qr) });
+  await manager.handleQr(sock, 'qr1');
+  await manager.handleQr(sock, 'qr2');
+  assert.deepEqual(rendered, ['qr1', 'qr2']);
+});
+
 test('solicita un solo código por conexión aunque lleguen varios QR', async () => {
   let resolveRequest;
   const logs = [];

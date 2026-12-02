@@ -51,10 +51,16 @@ async function main() {
   const { state, saveCreds } = await useMultiFileAuthState(join(root, 'auth_info'));
   const pairing = createPairingManager({
     phone: pairingPhone,
+    qrAsText: process.env.PAIRING_QR_TEXT === '1',
     isRegistered: () => Boolean(state.creds.registered),
     renderQr: (qr) => {
-      console.log('\nEscanea este QR en WhatsApp > Dispositivos vinculados:\n');
-      qrcode.generate(qr, { small: true });
+      if (process.env.PAIRING_QR_TEXT === '1') {
+        console.log(`QR_VINCULACION=${qr}`);
+        console.log('Copia esta línea de forma privada y dibuja el QR en tu laptop con npm run qr:local.');
+      } else {
+        console.log('\nEscanea este QR en WhatsApp > Dispositivos vinculados:\n');
+        qrcode.generate(qr, { small: true });
+      }
     }
   });
   let retries = 0;

@@ -25,14 +25,14 @@ export async function resetIncompletePairing(creds, saveCreds) {
  * Solicita como máximo un código por conexión y limita los intentos tras
  * reconexiones. Los eventos QR pueden repetirse antes de que termine la solicitud.
  */
-export function createPairingManager({ phone, isRegistered, renderQr, log = console.log, reportError = console.error, now = Date.now, retryMs = 90_000 }) {
+export function createPairingManager({ phone, qrAsText = false, isRegistered, renderQr, log = console.log, reportError = console.error, now = Date.now, retryMs = 90_000 }) {
   const attempted = new WeakSet();
   const closed = new WeakSet();
   let inFlight = false;
   let lastAttempt;
 
   async function handleQr(sock, qr) {
-    if (!phone) {
+    if (!phone || qrAsText) {
       renderQr(qr);
       return;
     }

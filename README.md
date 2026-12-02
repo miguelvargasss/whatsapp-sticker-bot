@@ -37,6 +37,10 @@ Cuando aparezca el QR en la terminal, abre WhatsApp en el teléfono de la cuenta
 
 Si el QR se muestra dividido en los registros de Railway, puedes usar vinculación con código. En las variables del servicio configura `PAIRING_PHONE` con el número de la cuenta del bot en formato internacional, solo dígitos (por ejemplo, `51912345678`), y despliega de nuevo. En **Deploy Logs** aparecerá un código de vinculación; introdúcelo en WhatsApp desde **Dispositivos vinculados → Vincular un dispositivo → Vincular con número de teléfono**. Usa el código vigente y mantenlo privado, igual que el QR. El bot solicita el código solo cuando necesita vincular una sesión nueva; sin `PAIRING_PHONE` mantiene el método QR.
 
+Si WhatsApp rechaza el código, puedes probar con el QR sin servicios externos. Configura `PAIRING_QR_TEXT=1` en Railway y aplica el despliegue. En tu laptop, desde la carpeta del proyecto, ejecuta `npm run qr:local`. Copia de los registros privados de Railway la línea más reciente que empieza por `QR_VINCULACION=` y pégala en el programa local: el texto no se mostrará mientras lo pegas. Escanea inmediatamente el QR que aparece en la terminal con WhatsApp. Esta opción tiene prioridad sobre `PAIRING_PHONE`; si desactivas la variable más adelante, ten en cuenta que un nuevo despliegue puede borrar la sesión si no tienes almacenamiento persistente configurado.
+
+La línea `QR_VINCULACION` contiene datos privados de vinculación: no la envíes a nadie ni la pegues en páginas web. Cada QR caduca y se reemplaza por uno nuevo, así que usa el más reciente.
+
 En Railway, una sesión guardada solo sobrevive a nuevos despliegues si está en un volumen persistente configurado para la ruta que usa el bot. La configuración de volúmenes de `compose.yaml` es para Docker Compose y no se aplica automáticamente en Railway.
 
 El proceso debe permanecer activo para que el bot responda. Deténlo con `Ctrl+C` y vuelve a iniciarlo con `npm start`. La carpeta `auth_info` contiene la sesión: guárdala de forma privada y no la compartas ni la subas a un repositorio. Si se elimina o la sesión se cierra, tendrás que vincularla de nuevo.
@@ -71,6 +75,7 @@ Los valores predeterminados son deliberadamente conservadores. Los límites se a
 | `FFMPEG_TIMEOUT_SECONDS` | `60` | Tiempo máximo de ejecución de cada proceso FFmpeg, en segundos. |
 | `BOT_GROUP_ID` | Sin valor | Si se establece, restringe el bot a ese identificador de grupo. |
 | `PAIRING_PHONE` | Sin valor | Activa la vinculación por código para el número indicado en formato internacional, solo dígitos. |
+| `PAIRING_QR_TEXT` | Sin valor | Con `1`, activa la salida de QR en una sola línea para dibujarlo localmente, incluso si se configuró `PAIRING_PHONE`. |
 | `FFMPEG_PATH` | `ffmpeg` | Ruta al ejecutable FFmpeg, si no quieres usar el del `PATH`. |
 | `FFPROBE_PATH` | `ffprobe` | Ruta al ejecutable FFprobe, si no quieres usar el del `PATH`. |
 
