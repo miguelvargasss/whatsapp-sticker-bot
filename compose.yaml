@@ -1,0 +1,28 @@
+services:
+  sticker-bot:
+    build: .
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    environment:
+      NODE_ENV: production
+      MAX_USER_DAILY: ${MAX_USER_DAILY:-10}
+      MAX_GROUP_REQUESTS: ${MAX_GROUP_REQUESTS:-80}
+      USER_COOLDOWN_SECONDS: ${USER_COOLDOWN_SECONDS:-60}
+      MAX_VIDEO_MB: ${MAX_VIDEO_MB:-20}
+      MAX_CONCURRENT_JOBS: ${MAX_CONCURRENT_JOBS:-1}
+      FFMPEG_TIMEOUT_SECONDS: ${FFMPEG_TIMEOUT_SECONDS:-60}
+      BOT_GROUP_ID: ${BOT_GROUP_ID:-}
+    volumes:
+      - bot_auth:/app/auth_info
+      - bot_data:/app/data
+
+volumes:
+  bot_auth:
+  bot_data:
